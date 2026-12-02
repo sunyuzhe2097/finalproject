@@ -3,15 +3,16 @@ title: "Project Proposal"
 author: "Yuzhe Sun"
 format: html
 editor: visual
+bibliography: refs.bib
 ---
 
 ## Investigative objective
 
 The goal of this project is to conduct two independent data analyses using two distinct datasets from the `finalproject` package. The goal is to produce a valid R package with a `pkgdown` site containing two comprehensive vignettes, each addressing a specific research question with rigorous epidemiological and statistical methods.
 
-The first dataset will be the `waterborne` dataset in the `finalproject` package. The aim is to conduct analysis on the geographic trends of waterborne diseases outbreaks in the United States, and explore which pathogen has the greatest impact.
+The first dataset will be the `waterborne` dataset in the `finalproject` package. The aim is to conduct analysis on the geographic trends of waterborne diseases outbreaks in the United States, and explore the type of water system associated with the outbreak size.
 
-The second dataset will be the `NHANES` dataset in the `NHANES` package. The aim is to investigate the distribution of health indicators (such as BMI and blood pressure) across different groups (such as age and gender).
+The second dataset will be the `NHANES` dataset in the `NHANES` package. The aim is to investigate among US adults, whether sleep hours is associated with blood pressure, after adjusting for age, sex, and race.
 
 ## Plans
 
@@ -19,7 +20,7 @@ The second dataset will be the `NHANES` dataset in the `NHANES` package. The aim
 
 **1. Research Question**
 
-Among US waterborne disease outbreaks reported between 2000 and 2015, is the type of water system associated with the outbreak size, and does this relationship differ by ISFAC etiology category and states?
+Among US waterborne disease outbreaks reported between 2000 and 2015, is the type of water system associated with the outbreak size, and does this relationship differ by IFSAC etiology category and states?
 
 **2. Data**
 
@@ -37,9 +38,9 @@ Among US waterborne disease outbreaks reported between 2000 and 2015, is the typ
 
 - **Exposure:** water type (categorical).
 
-- **Outcome Variable:** Number of outbreaks (count data).
+- **Outcome Variable:** Number of reported cases per outbreak event (count data).
 
-- **Confonders:** ISFAC etiology category and states.
+- **Confounders:** IFSAC etiology category and states.
 
 - **Missing Data:** Records with missing States or unknown etiology will be categorized as "Unknown" or excluded from specific sub-analyses, depending on the extent of missingness.
 
@@ -57,7 +58,7 @@ Among US waterborne disease outbreaks reported between 2000 and 2015, is the typ
 
 **1. Research Question**
 
-Among U.S. adults, is BMI associated with sleep hours, after adjusting for age, sex, and race?
+Among U.S. adults, is sleep hours associated with blood pressure, after adjusting for age, sex, and race?
 
 **2. Data**
 
@@ -77,13 +78,13 @@ Among U.S. adults, is BMI associated with sleep hours, after adjusting for age, 
 
 - **Outcome Variable:** Systolic Blood Pressure (continuous).
 
-- **Confonders:** Age (continuous), Sex (categorical), and Race (categorical). These are classic demographic confounders known to strongly influence both body weight and blood pressure.
+- **Confounders:** Age (continuous), Sex (categorical), and Race (categorical). These are classic demographic confounders known to strongly influence both body weight and blood pressure.
 
-- **Missing Data:** We will assess the missingness of BMI and blood pressure. If missingness is minimal, we will use complete-case analysis. If substantial, we will consider multiple imputation to avoid biased estimates.
+- **Missing Data:** We will assess the missingness of sleep hours and blood pressure. If missingness is minimal, we will use complete-case analysis. If substantial, we will consider multiple imputation to avoid biased estimates.
 
 **4. Analysis Plan**
 
-- **Descriptive Statistics:** Calculate weighted means and standard deviations for continuous variables, and weighted proportions for categorical variables.
+- **Descriptive Statistics:** Calculate means and standard deviations for continuous variables, and proportions for categorical variables.
 
 - **Statistical Modeling:** Fit a multivariable linear regression model predicting systolic blood pressure from sleep hours, adjusting for age, sex, and race/ethnicity. I will check model assumptions (e.g., linearity, homoscedasticity) using diagnostic plots.
 
@@ -91,9 +92,9 @@ Among U.S. adults, is BMI associated with sleep hours, after adjusting for age, 
 
 The `waterborne` dataset depend on the voluntary reports of local health departments, which will likely underestimate the true burden of the waterborne diseases (reporting bias).
 
-The `NHANES` dataset is cross-sectional, so a causal relationship cannot be derived from the data. Moreover, despite using survey data and self-reported sleep hours data, there may still be unmeasured confounding variables, such as physical activity and sodium intake.
+The `NHANES` dataset is cross-sectional, so a causal relationship cannot be derived from the data. The sleep hours is self-reported, so there may be bias because of memory. Moreover, despite using survey data, there may still be unmeasured confounding variables, such as physical activity and sodium intake.
 
 ## References
 
-1.  Benedict KM, Reses H, Vigar M, Roth DM, Roberts VA, Mattioli M, Cooley LA, Hilborn ED, Wade TJ, Fullerton KE, Yoder JS, Hill VR. Surveillance for Waterborne Disease Outbreaks Associated with Drinking Water - United States, 2013-2014. MMWR Morb Mortal Wkly Rep. 2017 Nov 10;66(44):1216-1221. doi: 10.15585/mmwr.mm6644a3. PMID: 29121003; PMCID: PMC5679581. <https://pubmed.ncbi.nlm.nih.gov/29121003/>
-2.  Sá Gomes E Farias AV, de Lima Cavalcanti MP, de Passos Junior MA, Vechio Koike BD. The association between sleep deprivation and arterial pressure variations: a systematic literature review. Sleep Med X. 2022 Jan 26;4:100042. doi: 10.1016/j.sleepx.2022.100042. PMID: 35169694; PMCID: PMC8829775. <https://pmc.ncbi.nlm.nih.gov/articles/PMC8829775/>
+:::{#refs}
+:::

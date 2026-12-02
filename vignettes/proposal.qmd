@@ -1,4 +1,3 @@
-
 ---
 title: "Project Proposal"
 author: "Yuzhe Sun"
@@ -8,32 +7,93 @@ editor: visual
 
 ## Investigative objective
 
-The goal of this project is to conduct two independent data analysis using two distinct datasets investigated in class, and producing two vignettes.
+The goal of this project is to conduct two independent data analyses using two distinct datasets from the `finalproject` package. The goal is to produce a valid R package with a `pkgdown` site containing two comprehensive vignettes, each addressing a specific research question with rigorous epidemiological and statistical methods.
 
 The first dataset will be the `waterborne` dataset in the `finalproject` package. The aim is to conduct analysis on the geographic trends of waterborne diseases outbreaks in the United States, and explore which pathogen has the greatest impact.
 
 The second dataset will be the `NHANES` dataset in the `NHANES` package. The aim is to investigate the distribution of health indicators (such as BMI and blood pressure) across different groups (such as age and gender).
 
-## Datasets
-
-`waterborne`
-
-- Source: Data on waterborne disease provided by the US CDC.
-
-- Variables of Interest: state, etiology, illnesses, deaths, water exposure, water types
-
-`NHANES`
-
-- Source: The National Health and Nutrition Examination Survey conducted by the US CDC.
-
-- Variables of interest: age, sex, race, education, BMI, systolic blood pressure, diabetes.
-
 ## Plans
 
-For `waterborne`: Calculation of outbreak frequencies by etiology and state, and create plots to visualize trend of disease outbreaks over years. Focus on the epidemiological trend and characteristics of outbreaks.
+### Part 1: Waterborne Disease Outbreaks
 
-For `NHANES` : Explore associations between variables, doing tests. Doing visualization to compare between population subgroups.
+**1. Research Question**
+
+Among US waterborne disease outbreaks reported between 2000 and 2015, is the type of water system associated with the outbreak size, and does this relationship differ by ISFAC etiology category and states?
+
+**2. Data**
+
+- **Source System:** Waterborne Disease and Outbreak Surveillance System (WBDOSS), provided by the US CDC.
+
+- **Access:** Accessed via the CDC API and included in the `finalproject` R package (version 0.0.2).
+
+- **Coverage:** Historical outbreak data available in the dataset (e.g., 1971–2016, based on the dataset's documentation).
+
+**3. Study Design Elements**
+
+- **Unit of Analysis:** A single waterborne disease outbreak event.
+
+- **Study Population:** All recorded waterborne disease outbreaks in the United States within 2000-2015.
+
+- **Exposure:** water type (categorical).
+
+- **Outcome Variable:** Number of outbreaks (count data).
+
+- **Confonders:** ISFAC etiology category and states.
+
+- **Missing Data:** Records with missing States or unknown etiology will be categorized as "Unknown" or excluded from specific sub-analyses, depending on the extent of missingness.
+
+**4. Analysis Plan**
+
+- **Data Wrangling:** Convert dates to Date objects, clean strings, and organize the dataset into a tidy format.
+
+- **Standardization:** Calculate expected outbreak counts for each region based on overall national rates and regional population sizes. Compare Observed and Expected counts.
+
+- **Visualization:** Use leaflet to create interactive maps showing geographic distributions, and create bar charts to compare IFSAC categories across decades.
+
+- **Statistical Approach:** Calculate standardized morbidity ratios or proportions to compare outbreak frequencies across states, adjusting for population differences.
+
+### Part 2: NHANES Analysis
+
+**1. Research Question**
+
+Among U.S. adults, is BMI associated with sleep hours, after adjusting for age, sex, and race?
+
+**2. Data**
+
+- **Source System:** National Health and Nutrition Examination Survey (NHANES) between 2009 and 2012 conducted by the CDC.
+
+- **Access:** Using the `NHANES` dataset from the `NHANES` package (version 2.1.4).
+
+- **Coverage:** Cross-sectional survey data spanning multiple recent NHANES cycles included in the package.
+
+**3. Study Design Elements**
+
+- **Unit of Analysis:** Individual survey respondents.
+
+- **Study Population:** All U.S. adults (Age over 18).
+
+- **Exposure Variable:** Sleep hours (continous).
+
+- **Outcome Variable:** Systolic Blood Pressure (continuous).
+
+- **Confonders:** Age (continuous), Sex (categorical), and Race (categorical). These are classic demographic confounders known to strongly influence both body weight and blood pressure.
+
+- **Missing Data:** We will assess the missingness of BMI and blood pressure. If missingness is minimal, we will use complete-case analysis. If substantial, we will consider multiple imputation to avoid biased estimates.
+
+**4. Analysis Plan**
+
+- **Descriptive Statistics:** Calculate weighted means and standard deviations for continuous variables, and weighted proportions for categorical variables.
+
+- **Statistical Modeling:** Fit a multivariable linear regression model predicting systolic blood pressure from sleep hours, adjusting for age, sex, and race/ethnicity. I will check model assumptions (e.g., linearity, homoscedasticity) using diagnostic plots.
 
 ## Limitations
 
-The `waterborne` dataset depend on the voluntary reports of local health departments, which will likely underestimate the true burden of the waterborne diseases. The `NHANES` dataset is cross-sectional, so a causal relationship cannot be derived from the data. Moreover, this dataset depend highly on self-reported information.
+The `waterborne` dataset depend on the voluntary reports of local health departments, which will likely underestimate the true burden of the waterborne diseases (reporting bias).
+
+The `NHANES` dataset is cross-sectional, so a causal relationship cannot be derived from the data. Moreover, despite using survey data and self-reported sleep hours data, there may still be unmeasured confounding variables, such as physical activity and sodium intake.
+
+## References
+
+1.  Benedict KM, Reses H, Vigar M, Roth DM, Roberts VA, Mattioli M, Cooley LA, Hilborn ED, Wade TJ, Fullerton KE, Yoder JS, Hill VR. Surveillance for Waterborne Disease Outbreaks Associated with Drinking Water - United States, 2013-2014. MMWR Morb Mortal Wkly Rep. 2017 Nov 10;66(44):1216-1221. doi: 10.15585/mmwr.mm6644a3. PMID: 29121003; PMCID: PMC5679581. <https://pubmed.ncbi.nlm.nih.gov/29121003/>
+2.  Sá Gomes E Farias AV, de Lima Cavalcanti MP, de Passos Junior MA, Vechio Koike BD. The association between sleep deprivation and arterial pressure variations: a systematic literature review. Sleep Med X. 2022 Jan 26;4:100042. doi: 10.1016/j.sleepx.2022.100042. PMID: 35169694; PMCID: PMC8829775. <https://pmc.ncbi.nlm.nih.gov/articles/PMC8829775/>

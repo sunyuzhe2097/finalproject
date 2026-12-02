@@ -96,5 +96,5 @@ The `NHANES` dataset is cross-sectional, so a causal relationship cannot be deri
 
 ## References
 
-:::{#refs}
+::: {#refs}
 :::

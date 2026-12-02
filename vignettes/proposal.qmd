@@ -20,7 +20,7 @@ The second dataset will be the `NHANES` dataset in the `NHANES` package. The aim
 
 **1. Research Question**
 
-Among US waterborne disease outbreaks reported between 2000 and 2015, is the type of water system associated with the outbreak size, and does this relationship differ by IFSAC etiology category and states?
+Among US waterborne disease outbreaks reported between 2000 and 2015, is the type of water system associated with the outbreak size, and does this relationship differ by IFSAC etiology category and states? [@Benedict2017]
 
 **2. Data**
 
@@ -58,7 +58,7 @@ Among US waterborne disease outbreaks reported between 2000 and 2015, is the typ
 
 **1. Research Question**
 
-Among U.S. adults, is sleep hours associated with blood pressure, after adjusting for age, sex, and race?
+Among U.S. adults, is sleep hours associated with blood pressure, after adjusting for age, sex, and race? [@SGomeseFarias2022]
 
 **2. Data**
 

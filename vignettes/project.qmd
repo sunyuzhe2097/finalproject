@@ -1,0 +1,261 @@
+---
+title: "Project"
+author: "Yuzhe Sun"
+format: html
+editor: visual
+---
+
+```{r}
+#| message: false
+#| warning: false
+
+library(finalproject)
+library(tidyverse)
+library(leaflet)
+library(MASS)
+library(NHANES)
+library(dplyr)
+
+theme_set(theme_minimal())
+```
+
+## Part A: Waterborne Disease Outbreaks
+
+This part examines waterborne disease outbreaks in the United States reported between 2000 and 2015. The research question is whether the type of water system is associated with outbreak size, and whether this relationship differs by IFSAC etiology category and state.
+
+### 1. Preparation and data loading
+
+The raw data is a nested list where each element is a list of 15 character variables. We first need to convert this list into a standard data frame.
+
+```{r}
+#| label: part1-load
+#| message: false
+#| warning: false
+
+# List datasets in the package if needed:
+# data(package = "finalproject")
+
+data("waterborne", package = "finalproject")
+water_raw <- waterborne
+
+# Step 1: Convert the list of lists into a tibble (data frame)
+# bind_rows() efficiently stacks the list elements into rows
+water_df <- bind_rows(water_raw)
+
+# Step 2: Inspect the structure to confirm the conversion
+glimpse(water_df)
+```
+
+### 2. Data Wrangling and Cleaning
+
+We need to convert character strings into proper data types (e.g., numeric for years and cases) and filter the data to our target timeframe (2000-2015).
+
+```{r}
+#| label: partA-wrangling
+#| message: false
+#| warning: false
+
+water_clean <- water_df |>
+  mutate(
+    # Convert strings to numeric where appropriate
+    # as.numeric() will automatically turn non-numeric strings into NA
+    year = as.numeric(year),
+    illnesses = as.numeric(illnesses),
+    
+    # Replace empty strings or NA with "Unknown" for categorical variables
+    state = if_else(is.na(state) | state == "", "Unknown", state),
+    water_type = if_else(is.na(water_type) | water_type == "", "Unknown", water_type),
+    etiology = if_else(is.na(etiology) | etiology == "", "Unknown", etiology)
+  ) |>
+  # Step 3: Filter for the study period 2000 to 2015
+  # We use !is.na(year) to drop rows where year couldn't be parsed
+  filter(!is.na(year), year >= 2000, year <= 2015)
+
+# Step 4: Check for missingness in the filtered dataset
+missing_summary <- water_clean |>
+  summarise(
+    Total_Outbreaks = n(),
+    Missing_Cases = sum(is.na(illnesses)),
+    Missing_WaterType = sum(water_type == "Unknown"),
+    Missing_Etiology = sum(etiology == "Unknown"),
+    Missing_State = sum(state == "Unknown")
+  )
+print(missing_summary)
+```
+
+### 3. Descriptive analysis
+
+This part is to summarize the distribution of outbreaks, identify the most common water types and etiologies, and visualize the outbreak sizes.
+
+```{r}
+#| label: partA-descriptive1
+#| message: false
+#| warning: false
+
+# Step 1: Summarize outbreak sizes (illnesses)
+summary(water_clean$illnesses)
+```
+
+```{r}
+#| label: partA-descriptive2
+#| message: false
+#| warning: false
+
+# Step 2: Count outbreaks by water system type and etiology
+water_type_counts <- water_clean |>
+  count(water_type, sort = TRUE)
+print(water_type_counts)
+
+etiology_counts <- water_clean |>
+  count(etiology, sort = TRUE) |>
+  head(10) # Show top 10 etiologies
+print(etiology_counts)
+```
+
+```{r}
+#| label: partA-descriptive-plot
+#| message: false
+#| warning: false
+
+# Step 3: Visualize outbreak size by water type using a boxplot
+# We use a log10 scale because outbreak sizes can vary drastically (e.g., 1 to thousands)
+ggplot(water_clean |> filter(water_type != "Unknown", !is.na(illnesses)), 
+       aes(x = reorder(water_type, illnesses, FUN = median), y = illnesses)) +
+  geom_boxplot(fill = "steelblue", alpha = 0.7, outlier.alpha = 0.3) +
+  scale_y_log10() +
+  coord_flip() +
+  labs(
+    title = "Distribution of Outbreak Sizes by Water System Type",
+    x = "Water System Type",
+    y = "Number of Illnesses (Log Scale)"
+  )
+```
+
+### 4. Geographic Analysis
+
+### 5. Association between Water System Type and Outbreak Size
+
+## Part B: NHANES Analysis
+
+This part investigates whether sleep hours are associated with systolic blood pressure among US adults, after adjusting for age, sex and race. We use the National Health and Nutrition Examination Survey (NHANES) Data in this part.
+
+### 1. Preparation and data loading
+
+```{r}
+#| label: partB-prepare
+#| message: false
+#| warning: false
+
+#Step 1: Load the data and only select the variables we need: SleepHrsNight, BPSysAve, Age, Gender, Race1. Do a simple filter so we only have adults (Age >= 18) and remove all the NAs. 
+data("NHANES", package = "NHANES")
+nhanes_raw <- NHANES
+
+nhanes_clean <- nhanes_raw |>
+  dplyr::select(SleepHrsNight, BPSysAve, Age, Gender, Race1) |>
+  filter(Age >= 18) |>
+  drop_na()
+
+head(nhanes_clean)
+```
+
+### 2. Descriptive analysis
+
+```{r}
+#| label: partB-descriptive
+#| message: false
+#| warning: false
+
+# Step 1: Summarize continuous variables
+continuous_summary <- nhanes_clean |>
+  summarise(
+    N = n(),
+    Mean_Age = mean(Age),
+    SD_Age = sd(Age),
+    Mean_Sleep = mean(SleepHrsNight),
+    SD_Sleep = sd(SleepHrsNight),
+    Mean_BP = mean(BPSysAve),
+    SD_BP = sd(BPSysAve)
+  )
+
+print("Summary of Continuous Variables:")
+print(continuous_summary)
+
+# Step 2: Summarize categorical variables (Gender and Race)
+print("Distribution of Gender:")
+print(table(nhanes_clean$Gender) |> prop.table() * 100)
+
+print("Distribution of Race:")
+print(table(nhanes_clean$Race1) |> prop.table() * 100)
+```
+
+```{r}
+#| label: partB-scatterplot
+#| fig-cap: "Scatter plot of Sleep Hours vs. Systolic Blood Pressure."
+#| message: false
+#| warning: false
+
+# Step 3: Visualize the crude relationship between sleep and blood pressure
+ggplot(nhanes_clean, aes(x = SleepHrsNight, y = BPSysAve)) +
+  # Use geom_jitter to prevent points from overlapping perfectly
+  geom_jitter(alpha = 0.1, color = "blue") +
+  # Add a linear regression line to see the overall trend
+  geom_smooth(method = "lm", color = "red", se = TRUE) +
+  labs(
+    title = "Systolic Blood Pressure vs. Sleep Hours",
+    x = "Sleep Hours per Night",
+    y = "Average Systolic Blood Pressure (mmHg)"
+  )
+```
+
+### 3. Multivariate Linear Regression Model
+
+We fit a multiple linear regression model to estimate the association between sleep hours and systolic blood pressure, adjusting for age, sex, and race.
+
+```{r}
+#| label: partB-regression1
+#| message: false
+#| warning: false
+
+# Step 1: Fit the simple linear regression model
+model_nhanes_simple <- lm(BPSysAve ~ SleepHrsNight, 
+                   data = nhanes_clean)
+
+model_results_simple <- summary(model_nhanes_simple)
+print(model_results_simple)
+```
+
+```{r}
+#| label: partB-regression2
+#| message: false
+#| warning: false
+
+# Step 2: Fit the multivariable linear regression model
+model_nhanes <- lm(BPSysAve ~ SleepHrsNight + Age + Gender + Race1, 
+                   data = nhanes_clean)
+
+model_results <- summary(model_nhanes)
+print(model_results)
+
+# Step 3: Calculate 95% Confidence Intervals for the coefficients
+print("95% Confidence Intervals:")
+print(confint(model_nhanes))
+```
+
+According to the simple model and after adjusting for sex, gender and race, the model improved: The adjusted R-squared increased from 0.000745 to 0.1973, indicating the new variables did improved the model. The residual decreased from 17.05 to 15.28. The p-value of the coefficients of the new added variables are all less than 0.05, meaning they are all significant. The coefficient for sleep hours changed from -0.3781 to -0.32507, and its p-value changed from 0.0117 to 0.0163, showing it is still significant after the modification.
+
+### 4. Model Diagnosis
+
+```{r}
+#| label: partB_diagnosis
+#| message: false
+#| warning: false
+
+par(mfrow = c(2, 2))
+plot(model_nhanes)
+```
+
+The residuals are evenly distributed around 0 (red line), showing normal residuals. The QQ plot has the points falling close to the dashed diagonal line.
+
+### 5. Part B Summary
+
+**Main Finding:** After adjusting for age, sex, and race, the linear regression model shows the association between sleep hours and systolic blood pressure. 

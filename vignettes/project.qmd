@@ -258,4 +258,6 @@ The residuals are evenly distributed around 0 (red line), showing normal residua
 
 ### 5. Part B Summary
 
-**Main Finding:** After adjusting for age, sex, and race, the linear regression model shows the association between sleep hours and systolic blood pressure. 
+**Main Finding:** After adjusting for age, sex, and race, the linear regression model shows the association between sleep hours and systolic blood pressure.
+
+**Limitations:** This analysis is cross-sectional, so we cannot establish causality. Additionally, sleep hours are self-reported, which may introduce recall bias. Unmeasured confounding (like physical activity or sodium intake) may still be present, so we are still unsure whether this model is the best model. Finally, this analysis did not apply NHANES survey weights, meaning the results may not be perfectly generalizable to the entire U.S. population.

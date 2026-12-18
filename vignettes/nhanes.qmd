@@ -17,8 +17,6 @@ bibliography: refs.bib
 
 library(finalproject)
 library(tidyverse)
-library(leaflet)
-library(MASS)
 library(NHANES)
 library(dplyr)
 
@@ -27,13 +25,15 @@ theme_set(theme_minimal())
 
 ## Part B: NHANES Analysis
 
+### Abstract
+
 Sleep hours is probably related to systolic blood pressure. [@SGomeseFarias2022] This part investigates whether sleep hours are associated with systolic blood pressure among US adults, after adjusting for age, sex and race. The result shows that there is a significant relationship between sleep hours and systolic blood pressure: additional sleep hours will likely decrease systolic blood pressure.
 
 ### 1. Preparation and data loading
 
 We use the National Health and Nutrition Examination Survey (NHANES) Data between 2009 and 2012 conducted by the CDC in this part, which is from the `NHANES` R package (version 2.1.4). The data could be viewed using code `packageVersion("NHANES")` .
 
-The raw data include 7481 observations. During pre-processing, 293 observations are dropped from the dataset (276 missing blood pressure, 17 missing sleep hours). Since the missing proportion is \~4%, it is appropriate to use complete case analysis.
+The raw data of U.S. adults (\>=18 years old) include 7481 observations. During pre-processing, 293 observations are dropped from the dataset (276 missing blood pressure, 17 missing sleep hours). Since the missing proportion is \~4%, it is appropriate to use complete case analysis. By observation, I also found that many IDs are repeated, so I also removed those repeated IDs. I end up having 4621 observations.
 
 ```{r}
 #| label: partB-prepare
@@ -47,7 +47,8 @@ nhanes_raw <- NHANES
 nhanes_clean <- nhanes_raw |>
   dplyr::select(ID, SleepHrsNight, BPSysAve, Age, Gender, Race1) |>
   filter(Age >= 18) |>
-  drop_na()
+  drop_na() |>
+  distinct(ID, .keep_all = TRUE)
 
 head(nhanes_clean)
 ```
@@ -135,9 +136,9 @@ print("95% Confidence Intervals:")
 print(confint(model_nhanes))
 ```
 
-According to the simple model and after adjusting for age, sex and race, the model improved: The adjusted R-squared increased from 0.000745 to 0.1973, indicating the new variables did improved the model. The residual decreased from 17.05 to 15.28. The p-value of the coefficients of the new added variables are all less than 0.05, meaning they are all significant. The coefficient for sleep hours changed from -0.3781 to -0.32507, and its p-value changed from 0.0117 to 0.0163, showing it is still significant after the modification.
+According to the simple model and after adjusting for age, sex and race, the model improved: The adjusted R-squared increased from 6.767e-05 to 0.2165, indicating the new variables did improved the model. The residual decreased from 17.45 to 15.45. However, the p-value of sleep hours are 0.252 and 0.312 for the two models, indicating that the association between sleep hours and systolic blood pressure is not significant.
 
-Interpretation: After adjusting for age, sex, and race, each additional hour of sleep is associated with a 0.33 mmHg lower systolic blood pressure (95CI: \[-0.59 to -0.06\], p = 0.016), on average, holding all other covariates constant, according to the sample data.
+Interpretation: After adjusting for age, sex, and race, each additional hour of sleep is associated with a 0.168 mmHg lower systolic blood pressure (95CI: \[-0.49 to -0.16\], p = 0.312), on average, holding all other covariates constant, according to the sample data.
 
 ### 4. Model Diagnosis
 
@@ -171,13 +172,13 @@ additional_result <- lm(BPSysAve ~ sleep_cat + Age + Gender + Race1, data = nhan
 summary(additional_result)
 ```
 
-I found that only sleep hours above 9 hours is statistically significant, and sleep hours is significantly associated with a 2.086 mmHg decrease in systolic blood pressure. This indicates that linear model might concealed the actual association between sleep hours and systolic blood pressure.
+I found that when categorizing sleep hours into separated groups, their p-values are still higher than 0.05. The p-value of sleep hours more than or equal to 9 hours is 0.07, which is closer to the 0.05 threshold, compared to the 0.91 and 0.95 of other 2 categories. This indicates that linear model might concealed the actual association between sleep hours and systolic blood pressure.
 
 ## NHANES Summary
 
-**Main Finding:** After adjusting for age, sex, and race, each additional hour of sleep is associated with a 0.33 mmHg lower systolic blood pressure (95CI: \[-0.59 to -0.06\], p = 0.016). The association is significant, but the very small in clinical terms.
+**Main Finding:** After adjusting for age, sex, and race, there is no evidence that the sleep hours will impact systolic blood pressure.
 
-**Limitations:** This analysis is cross-sectional, so we cannot establish causality. Additionally, sleep hours are self-reported, which may introduce recall bias. Unmeasured confounding (like physical activity or sodium intake) may still be present, so we are still unsure whether this model is the best model. Finally, this analysis did not apply NHANES survey weights, meaning the results may not be perfectly generalizable to the entire U.S. population.
+**Limitations:** This analysis is cross-sectional, so we cannot establish causality. Additionally, sleep hours are self-reported, which may introduce recall bias. Unmeasured confounding (like physical activity or sodium intake) may still be present, so we are still unsure whether this model is the best model. Finally, because the NHANES dataframe was resampled from NHANESraw, some participants appear more than once (7188 rows, 4621 unique IDs). As a result, a fully design-based analysis should use the NHANESraw with the survey weights.
 
 ## References
 

@@ -31,7 +31,7 @@ Waterborne outbreaks vary widely in size, and it is unclear whether the type of 
 
 ### 1. Preparation and data loading
 
-Data used in this projest is Waterborne Disease and Outbreak Surveillance System (WBDOSS), provided by the US CDC. I accessed the data via the CDC API and included in the `finalproject` R package (version 0.0.2). Original data has 66,714 examples, including all routes of transmission. There are 3106 water source related outbreaks, and 1096 observations between 2000-2015.
+Data used in this project is Waterborne Disease and Outbreak Surveillance System (WBDOSS), provided by the US CDC. I accessed the data via the CDC API and included in the `finalproject` R package (version 0.0.2). Original data has 66,714 examples, including all routes of transmission. There are 3106 water source related outbreaks, and 1096 observations between 2000-2015.
 
 The raw data is a nested list where each element is a list of 15-27 character variables. We first need to convert this list into a standard data frame.
 

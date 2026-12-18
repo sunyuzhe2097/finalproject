@@ -27,11 +27,13 @@ theme_set(theme_minimal())
 
 ## Part A: Waterborne Disease Outbreaks
 
+### Abstract
+
 Waterborne outbreaks vary widely in size, and it is unclear whether the type of water system matters once the causative agent is considered. [@Benedict2017] Using 1,096 CDC NORS outbreaks from 2000-2015, we fit negative binomial models of outbreak size. I found that after adjusting for agent class and region, waterborne outbreaks involving multiple, other and pools/spas/splash pads water system were associated with a significantly higher outbreak sizes compared to the community water system.
 
 ### 1. Preparation and data loading
 
-Data used in this project is Waterborne Disease and Outbreak Surveillance System (WBDOSS), provided by the US CDC. I accessed the data via the CDC API and included in the `finalproject` R package (version 0.0.2). Original data has 66,714 examples, including all routes of transmission. There are 3106 water source related outbreaks, and 1096 observations between 2000-2015.
+Data used in this project is from CDC NORS (National Outbreak Reporting System), provided by the US CDC. I accessed the data via the CDC API included in the `finalproject` R package (version 0.0.2). Original data has 66,713 examples, including all routes of transmission. There are 3106 water source related outbreaks, and 1096 observations between 2000-2015.
 
 The raw data is a nested list where each element is a list of 15-27 character variables. We first need to convert this list into a standard data frame.
 
@@ -58,11 +60,11 @@ We need to convert character strings into proper data types (e.g., numeric for y
 #| message: false
 #| warning: false
 
-head(wb)
+head(dplyr::select(wb, date, state, water_system, agent_class, illnesses))
 ```
 
 | Variable | Meaning |
-|-----------------------|------------------------------------------------|
+|------------------------|------------------------------------------------|
 | date, year, month, decade | Outbreak time. Original data only include year and month, the date is recorded as the first day of month. |
 | state, region, division, lon, lat | Geographic information |
 | geo_type | State / DC / Territory / Multistate |
@@ -197,7 +199,7 @@ leaflet(data = state_data) |>
   )
 ```
 
-As shown in the map, Eastern US seem to have more cases compared to Western US. The three states with most number of outbreaks (largest circles) are Florida, Ohio and New York. The state that has the largest outbreak sizes (color in deep red) is Utah.
+As shown in the map, Eastern US seem to have more cases compared to Western US. The three states with most number of outbreaks (largest circles) are Florida, Ohio and New York. The state that has the largest outbreak sizes (color in deep red) is Utah (It has a total of 6620 cases, but 5697 cases are from a large outbreak in 2007).
 
 ### 5. Association between Water System Type and Outbreak Size
 
@@ -262,10 +264,10 @@ That is because the median is 8 and the mean is 43. The maximum value of number 
 #| warning: false
 
 # Step 6: Fit the new model and summarize
-lm_model_2 <- glm.nb(illnesses ~ water_system + agent_class + region, 
+nb_model <- glm.nb(illnesses ~ water_system + agent_class + region, 
                data = model_data)
 
-model_summary <- summary(lm_model_2)
+model_summary <- summary(nb_model)
 
 irr_results <- data.frame(
   Term = rownames(model_summary$coefficients),
@@ -289,7 +291,7 @@ The reference group is water system: community.
 
 After controlling agent class and region, compared to reference group, here is the result of the relationship between water system and outbreak size:
 
-Multiple water system is statistically significant (p = 1.367e-8). The expected outbreak size of a multiple water system is 11.09 times the outbreak size of community water system, on average, according to the sample data, holding all other covariates constant. However, its CI has a large range (\[4.83, 25.44\]), so the result might not be accurate.
+Multiple water system is statistically significant (p = 1.367e-8). The expected outbreak size of a multiple water system is 11.09 times the outbreak size of community water system, on average, according to the sample data, holding all other covariates constant. However, its CI has a large range (\[4.83, 25.44\]), because there are only 11 outbreaks in this category, but two of the outbreaks have 1450 and 2050 cases, which expanded the CI.
 
 Other water system is statistically significant (p = 3.697e-3). The expected outbreak size of other water system is 2.38 times the outbreak size of community water system, on average, according to the sample data, holding all other covariates constant (95CI: \[1.33, 4.28\]).
 
@@ -299,9 +301,9 @@ The Noncommunity (IRR = 1.09, p = 0.797), Individual/Private (IRR = 0.88, p = 0.
 
 ## Waterborne summary
 
-**Conclusion**: Because the waterborne outbreak illness counts are heavily right skewed and overdispered, negative binomial regression paired with log-scale distributional visualization provides an appropriate framework for evaluating outbreak burden across water systems. After adjusting for agent class and region, outbreaks associated with multiple water systems, other water systems, and pools/spas/splash pads were linked to a significantly higher expected number of illnesses compared with the reference category, whereas other water system types did not show statistically significant differences. Log-scale boxplots further highlighted wide variability and high-count outliers across categories, while the geographic map illustrates marked spatial clustering of total illnesses across the United States. Together, these findings suggest prioritizing targeted prevention and surveillance for recreational water venues, complex or multi-system water arrangements, and high-burden geographic areas, while accounting for potential reporting differences, sample size variability, and unmeasured exposure denominators in future analyses.
+**Conclusion**: Because the waterborne outbreak illness counts are heavily right skewed and overdispered, negative binomial regression paired with log-scale distributional visualization provides an appropriate framework for evaluating outbreak burden across water systems. After adjusting for agent class and region, outbreaks associated with multiple water systems, other water systems, and pools/spas/splash pads were linked to a significantly higher expected number of illnesses compared with the reference category, whereas other water system types did not show statistically significant differences. Log-scale boxplots further highlighted wide variability and high-count outliers across categories, while the geographic map illustrates marked varied total illnesses in states across the US. Together, these findings suggest surveillance for recreational water venues, complex or multi-system water arrangements, and high-burden geographic areas, while accounting for potential reporting differences, sample size variability, and unmeasured exposure denominators in future analyses.
 
-**Limitation**: The `waterborne` dataset depend on the voluntary reports of local health departments, which will likely underestimate the true burden of the waterborne diseases (reporting bias).
+**Limitation**: The `waterborne` dataset depend on the voluntary reports of local health departments, which will likely underestimate the true burden of the waterborne diseases (reporting bias). Within the dataset, 127 outbreaks were excluded because of unreported water system. Some outbreaks have low sample sizes.
 
 ## References
 

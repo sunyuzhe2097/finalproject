@@ -1,0 +1,309 @@
+---
+title: "Waterborne Disease Outbreaks in the US, 2000-2015"
+author: "Yuzhe Sun"
+format: 
+  html:
+    code-fold: true
+vignette: >
+  %\VignetteIndexEntry{Waterborne disease outbreaks}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+bibliography: refs.bib
+---
+
+```{r}
+#| message: false
+#| warning: false
+
+library(finalproject)
+library(tidyverse)
+library(leaflet)
+library(MASS)
+library(NHANES)
+library(dplyr)
+
+theme_set(theme_minimal())
+```
+
+## Part A: Waterborne Disease Outbreaks
+
+Waterborne outbreaks vary widely in size, and it is unclear whether the type of water system matters once the causative agent is considered. [@Benedict2017] Using 1,096 CDC NORS outbreaks from 2000-2015, we fit negative binomial models of outbreak size. I found that after adjusting for agent class and region, waterborne outbreaks involving multiple, other and pools/spas/splash pads water system were associated with a significantly higher outbreak sizes compared to the community water system.
+
+### 1. Preparation and data loading
+
+Data used in this projest is Waterborne Disease and Outbreak Surveillance System (WBDOSS), provided by the US CDC. I accessed the data via the CDC API and included in the `finalproject` R package (version 0.0.2). Original data has 66,714 examples, including all routes of transmission. There are 3106 water source related outbreaks, and 1096 observations between 2000-2015.
+
+The raw data is a nested list where each element is a list of 15-27 character variables. We first need to convert this list into a standard data frame.
+
+```{r}
+#| label: part1-load
+#| message: false
+#| warning: false
+
+# List datasets in the package if needed:
+# data(package = "finalproject")
+
+library(finalproject)
+data(waterborne, package = "finalproject")
+wb <- tidy_waterborne(waterborne)    # 2000-2015
+wb_all <- tidy_waterborne(waterborne, years = NULL)   # All years
+```
+
+### 2. Data Wrangling and Cleaning
+
+We need to convert character strings into proper data types (e.g., numeric for years and cases) and filter the data to our target timeframe (2000-2015). This process is done by the "tidy_waterborne.R" file in the R folder. Here is a brief view of the data set.
+
+```{r}
+#| label: partA-wrangling
+#| message: false
+#| warning: false
+
+head(wb)
+```
+
+| Variable | Meaning |
+|-----------------------|------------------------------------------------|
+| date, year, month, decade | Outbreak time. Original data only include year and month, the date is recorded as the first day of month. |
+| state, region, division, lon, lat | Geographic information |
+| geo_type | State / DC / Territory / Multistate |
+| water_system | Exposure variable |
+| exposure_group | Type of water |
+| agent_class | Confounding variable |
+| illnesses | Outcome variable. Cases of each outbreak. |
+| hospitalizations, deaths | Number of hospitalizations and deaths. |
+| water_type, water_exposure, etiology | Kept the original data for checking. |
+
+### 3. Descriptive Analysis
+
+This part is to summarize the distribution of outbreaks, identify the most common water types and etiologies, and visualize the outbreak sizes. Now that we have our cleaned dataframe `wb`, we can summarize the distribution of the variables and visualize the outbreak sizes.
+
+```{r}
+#| label: partA-descriptive1
+#| message: false
+#| warning: false
+
+# Step 1: Summarize the outcome variable (illnesses)
+# We use summary() to get the min, max, median, and quartiles of the illness counts
+cat("Summary of Illnesses per Outbreak:\n")
+summary(wb$illnesses)
+```
+
+```{r}
+#| label: partA-descriptive2
+#| message: false
+#| warning: false
+
+# Step 2: Count outbreaks by water system type and etiology
+exposure_counts <- wb |>
+  count(exposure_group, sort = TRUE)
+print("Outbreaks by Exposure Group:")
+print(exposure_counts)
+
+water_system_counts <- wb |>
+  count(water_system, sort = TRUE)
+print("Outbreaks by Water System Type:")
+print(water_system_counts)
+```
+
+```{r}
+#| label: partA-plot
+#| fig-cap: "Distribution of Outbreak Size by Water System Type."
+#| message: false
+#| warning: false
+#| fig-height: 6
+
+# Step 3: Prepare data for plotting
+# We filter out "Unknown" and "Not reported" to focus on actual water systems, and also filtered extreme outliers if necessary, but a log scale is often enough.
+plot_data <- wb |>
+  filter(!water_system %in% c("Unknown", "Not reported", NA)) |>
+  # Only keep water systems with at least 10 outbreaks to ensure statistical meaning
+  group_by(water_system) |>
+  filter(n() >= 10) |>
+  ungroup()
+
+# Step 4: Create the boxplot
+ggplot(plot_data, aes(x = reorder(water_system, illnesses, FUN = median), 
+                      y = illnesses)) +
+  geom_boxplot(fill = "skyblue", alpha = 0.7, outlier.alpha = 0.3) +
+  scale_y_log10() +  # Use log scale because illness counts span multiple orders of magnitude
+  coord_flip() +     # Flip axes so the long category names are readable on the y-axis
+  labs(
+    title = "Distribution of Outbreak Sizes by Water System",
+    subtitle = "Log10 scale used for illness counts. Categories with <10 outbreaks removed.",
+    x = "Water System Type",
+    y = "Number of Illnesses (Log Scale)"
+  )
+```
+
+### 4. Geographic Analysis
+
+```{r}
+#| label: part1-geographic-simple
+#| message: false
+#| warning: false
+
+library(leaflet)
+
+# 1. Aggregate outbreaks and illnesses by state from wb
+state_data <- wb |>
+  filter(!is.na(lon), !is.na(lat)) |>
+  group_by(state) |>
+  summarise(
+    lon = first(lon),
+    lat = first(lat),
+    n_outbreaks = n(),
+    total_illnesses = sum(illnesses, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Correction of Alaska and Hawaii coordinates
+state_data <- state_data |>
+  mutate(lon = case_when(state == "Alaska" ~ -152.0,
+                         state == "Hawaii" ~ -157.5, TRUE ~ lon),
+         lat = case_when(state == "Alaska" ~ 64.0,
+                         state == "Hawaii" ~ 20.5, TRUE ~ lat))
+
+# 2. Create a continuous color palette for total illnesses
+pal <- colorNumeric(
+  palette = "YlOrRd",
+  domain = state_data$total_illnesses
+)
+
+# 3. Render the proportional circle map
+leaflet(data = state_data) |>
+  addProviderTiles(providers$Esri.WorldTopoMap) |>
+  setView(lng = -98.5795, lat = 39.8283, zoom = 4) |>
+  addCircleMarkers(
+    lng = ~lon,
+    lat = ~lat,
+    radius = ~sqrt(n_outbreaks) * 3, # Circle size by number of outbreaks
+    color = ~pal(total_illnesses),
+    fillColor = ~pal(total_illnesses),
+    fillOpacity = 0.7,
+    stroke = TRUE,
+    weight = 1,
+    popup = ~paste0(
+      "<strong>", state, "</strong><br>",
+      "Outbreaks: ", n_outbreaks, "<br>",
+      "Total Illnesses: ", total_illnesses
+    )
+  ) |>
+  addLegend(
+    pal = pal,
+    values = ~total_illnesses,
+    opacity = 0.7,
+    title = "Total Illnesses",
+    position = "bottomright"
+  )
+```
+
+As shown in the map, Eastern US seem to have more cases compared to Western US. The three states with most number of outbreaks (largest circles) are Florida, Ohio and New York. The state that has the largest outbreak sizes (color in deep red) is Utah.
+
+### 5. Association between Water System Type and Outbreak Size
+
+```{r}
+#| label: part1-linear-model1
+#| message: false
+#| warning: false
+
+# Step 1: Prepare data for modeling
+# We keep only known categories and complete cases for the model variables
+model_data <- wb |>
+  filter(
+    !water_system %in% c("Unknown", "Not reported", NA),
+    !agent_class %in% c("Unknown", NA),
+    !is.na(region),
+    !is.na(illnesses)
+  ) |>
+  mutate(
+    # Convert categorical variables to factors for regression
+    water_system = as.factor(water_system),
+    agent_class = as.factor(agent_class),
+    region = as.factor(region)
+  )
+
+# Step 2: Fit the standard linear model using lm()
+lm_model <- lm(illnesses ~ water_system + agent_class + region, 
+               data = model_data)
+
+# Step 3: Extract and display the model summary
+summary(lm_model)
+
+# Step 4: Calculate 95% Confidence Intervals
+print("95% Confidence Intervals:")
+print(confint(lm_model))
+```
+
+```{r}
+#| label: fig-part1-lm-diagnostics
+#| fig-cap: "Diagnostic plots for the linear regression model."
+#| message: false
+#| warning: false
+#| fig-height: 8
+#| fig-width: 8
+
+# Step 5: Set up a 2x2 grid for the four standard diagnostic plots
+par(mfrow = c(2, 2))
+
+# Generate the plots
+plot(lm_model)
+
+# Reset the layout to default
+par(mfrow = c(1, 1))
+```
+
+The model is not performing well as shown above: p-value of all covariates except water_systemMultiple are larger than 0.05, the normal residual is not satisfied, and the points in the Q-Q plot are not arranging around the diagonal line.
+
+That is because the median is 8 and the mean is 43. The maximum value of number of cases is 5697. The data is strongly right skewed, so simple linear is not sufficient. As a result, I will use a negative binomial model instead.
+
+```{r}
+#| label: part1-linear-model2
+#| message: false
+#| warning: false
+
+# Step 6: Fit the new model and summarize
+lm_model_2 <- glm.nb(illnesses ~ water_system + agent_class + region, 
+               data = model_data)
+
+model_summary <- summary(lm_model_2)
+
+irr_results <- data.frame(
+  Term = rownames(model_summary$coefficients),
+  Estimate = model_summary$coefficients[, "Estimate"],
+  Std_Error = model_summary$coefficients[, "Std. Error"],
+  p_value = model_summary$coefficients[, "Pr(>|z|)"]
+) |>
+  mutate(
+    IRR = exp(Estimate),
+    CI_Lower = exp(Estimate - 1.96 * Std_Error),
+    CI_Upper = exp(Estimate + 1.96 * Std_Error)
+  ) |>
+  # Filter to display just the water_system results for simplicity
+  filter(grepl("water_system", Term))
+
+print("Incidence Rate Ratios for Water Systems (adjusted for agent and region):")
+print(irr_results)
+```
+
+The reference group is water system: community.
+
+After controlling agent class and region, compared to reference group, here is the result of the relationship between water system and outbreak size:
+
+Multiple water system is statistically significant (p = 1.367e-8). The expected outbreak size of a multiple water system is 11.09 times the outbreak size of community water system, on average, according to the sample data, holding all other covariates constant. However, its CI has a large range (\[4.83, 25.44\]), so the result might not be accurate.
+
+Other water system is statistically significant (p = 3.697e-3). The expected outbreak size of other water system is 2.38 times the outbreak size of community water system, on average, according to the sample data, holding all other covariates constant (95CI: \[1.33, 4.28\]).
+
+Pool/Spa/Splash pad water system is also statistically significant (p = 0.0478). The expected outbreak size of Pool/Spa/Splash pad water system is 1.32 times the outbreak size of community water system, on average, according to the sample data, holding all other covariates constant (95CI: \[1.00, 1.73\]).
+
+The Noncommunity (IRR = 1.09, p = 0.797), Individual/Private (IRR = 0.88, p = 0.680), Bottled/bulk (IRR = 1.15, p = 0.811) and Nature water body (IRR = 1.25, p = 0.201) are all not statistically significant, which mean that there is no evidence that those water systems show differences in outbreak sizes compared to the community water system.
+
+## Waterborne summary
+
+**Conclusion**: Because the waterborne outbreak illness counts are heavily right skewed and overdispered, negative binomial regression paired with log-scale distributional visualization provides an appropriate framework for evaluating outbreak burden across water systems. After adjusting for agent class and region, outbreaks associated with multiple water systems, other water systems, and pools/spas/splash pads were linked to a significantly higher expected number of illnesses compared with the reference category, whereas other water system types did not show statistically significant differences. Log-scale boxplots further highlighted wide variability and high-count outliers across categories, while the geographic map illustrates marked spatial clustering of total illnesses across the United States. Together, these findings suggest prioritizing targeted prevention and surveillance for recreational water venues, complex or multi-system water arrangements, and high-burden geographic areas, while accounting for potential reporting differences, sample size variability, and unmeasured exposure denominators in future analyses.
+
+**Limitation**: The `waterborne` dataset depend on the voluntary reports of local health departments, which will likely underestimate the true burden of the waterborne diseases (reporting bias).
+
+## References
+
+::: {#refs}
+:::
